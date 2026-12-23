@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+{% block titulo %}Registrar entrada{% endblock %}
+{% block contenido %}
+<div class="encabezado">
+  <span class="antetitulo">Entrada</span>
+  <h1>¿Quién llega?</h1>
+  <p>Escribe la placa: el sistema reconoce si es carro o moto, le asigna un espacio (o el que el cliente elija) y te da el ticket.</p>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-7">
+    <form method="post" class="tarjeta p-4" novalidate>
+      <div class="text-center mb-3">
+        <span class="placa placa-xl vacia" id="vistaPlaca">ABC123</span>
+      </div>
+
+      <label for="placa" class="form-label">Placa</label>
+      <input type="text" class="form-control campo-placa" id="placa" name="placa"
+             value="{{ form.get('placa', '') }}" maxlength="8" placeholder="ABC123"
+             autocomplete="off" required autofocus
+             data-placa-vivo data-vista="vistaPlaca" data-pista="pistaPlaca">
+      <div class="pista mt-1" id="pistaPlaca"></div>
+
+      <div class="form-label mt-3">Tipo</div>
+      <div class="selector-tipo">
+        {% for valor, texto, icono in [('carro', 'Carro', 'bi-car-front-fill'), ('moto', 'Moto', 'bi-scooter')] %}
+        <input type="radio" name="tipo" id="tipo-{{ valor }}" value="{{ valor }}"
+               {% if form.get('tipo', 'carro') == valor %}checked{% endif %}>
+        <label for="tipo-{{ valor }}"><i class="bi {{ icono }}"></i>{{ texto }}</label>
+        {% endfor %}
+      </div>
+
+      <div class="form-label mt-3">¿Dónde quiere parquear? <span class="text-secondary fw-normal small">(opcional)</span></div>
+      <div class="chips" id="chipsZona">
+        <input type="radio" name="zona" id="zona-auto" value="" {% if not form.get('zona') %}checked{% endif %}>
+        <label for="zona-auto"><i class="bi bi-magic me-1"></i>Automático</label>
+        {% for zona, tipo_zona in [('A', 'carro'), ('B', 'carro'), ('M', 'moto')] %}
+          {% set libres = lista_espacios | selectattr('zona', 'equalto', zona) | selectattr('estado', 'equalto', 'libre') | list | length %}
+          <input type="radio" name="zona" id="zona-{{ zona }}" value="{{ zona }}" data-tipo="{{ tipo_zona }}"
+                 {% if form.get('zona') == zona %}checked{% endif %} {% if libres == 0 %}disabled{% endif %}>
+          <label for="zona-{{ zona }}" data-tipo="{{ tipo_zona }}" class="{% if libres == 0 %}opacity-50{% endif %}">
+            Zona {{ zona }} <span class="fw-normal">· {{ libres }} libre{{ 's' if libres != 1 }}</span>
+          </label>
+        {% endfor %}
+      </div>
+      <div id="cajaEspacio" class="mt-2">
+        <label for="espacio" class="form-label small mb-1">Espacio</label>
+        <select class="form-select" id="espacio" name="espacio">
+          <option value="">El primero libre de la zona</option>
+          {% for e in lista_espacios if e.estado == 'libre' %}
+            <option value="{{ e.numero }}" data-zona="{{ e.zona }}" {% if form.get('espacio') == e.numero | string %}selected{% endif %}>Espacio {{ e.numero }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <details class="opcional mt-4" {% if form.get('marca') or form.get('color') or form.get('propietario') %}open{% endif %}>
+        <summary>Datos del vehículo (opcional, solo la primera vez)</summary>
+        <div class="row g-2 mt-1">
+          <div class="col-md-4">
+            <label for="marca" class="form-label small">Marca</label>
+            <input type="text" class="form-control" id="marca" name="marca" value="{{ form.get('marca', '') }}" placeholder="Chevrolet">
+          </div>
+          <div class="col-md-4">
+            <label for="color" class="form-label small">Color</label>
+            <input type="text" class="form-control" id="color" name="color" value="{{ form.get('color', '') }}" placeholder="Gris">
+          </div>
+          <div class="col-md-4">
+            <label for="propietario" class="form-label small">Propietario</label>
+            <input type="text" class="form-control" id="propietario" name="propietario" value="{{ form.get('propietario', '') }}" placeholder="Nombre">
+          </div>
+        </div>
+      </details>
+
+      <a href="{{ url_for('clientes_view') }}" class="d-inline-block small fw-bold mt-2">
+        <i class="bi bi-person-plus-fill me-1"></i>¿Cliente frecuente? Regístralo con modelo y propietario
+      </a>
+
+      <button type="submit" class="btn btn-amarillo btn-lg w-100 mt-4">
+        <i class="bi bi-ticket-perforated-fill me-1"></i>Registrar y generar ticket
+      </button>
+    </form>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="tarjeta oscura p-4">
+      <h2 class="titulo-tarjeta"><i class="bi bi-battery-half"></i>Cupos en este momento</h2>
+      {% for tipo, icono in [('carro', 'bi-car-front-fill'), ('moto', 'bi-scooter')] %}
+        {% set r = resumen[tipo] %}
+        <div class="d-flex justify-content-between align-items-end mt-3 mb-1">
+          <span class="fw-bold"><i class="bi {{ icono }} me-1"></i>{{ tipo | capitalize }}s</span>
+          <span><strong class="mono fs-4">{{ r.libres }}</strong> <span class="text-secondary">libres de {{ r.total }}</span></span>
+        </div>
+        <div class="bateria" role="progressbar" aria-label="Ocupación {{ tipo }}" aria-valuenow="{{ r.porcentaje }}" aria-valuemin="0" aria-valuemax="100">
+          <span class="{{ tipo }} {% if r.porcentaje >= 90 %}lleno{% endif %}" style="width: {{ r.porcentaje }}%"></span>
+        </div>
+        <div class="small text-secondary mt-1">{{ r.porcentaje }}% ocupado</div>
+      {% endfor %}
+      <hr class="border-secondary">
+      <p class="small text-secondary mb-0">
+        <i class="bi bi-info-circle me-1"></i>Se cobra por fracciones de 15 minutos, con tope por cada día.
+        Los clientes con mensualidad no pagan por tiempo.
+      </p>
+    </div>
+  </div>
+</div>
+{% endblock %}

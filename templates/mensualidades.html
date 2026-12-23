@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% block titulo %}Mensualidades{% endblock %}
+{% block contenido %}
+<div class="encabezado">
+  <span class="antetitulo">Mensualidades</span>
+  <h1>Clientes de cada mes</h1>
+  <p>Con el pase vigente no pagan por tiempo. Si renuevas antes de que se venza, los 30 días nuevos empiezan cuando termina el actual.</p>
+</div>
+
+<div class="row g-4 mb-4">
+  <div class="col-lg-7">
+    <form method="post" class="tarjeta p-4 h-100">
+      <h2 class="titulo-tarjeta"><i class="bi bi-plus-circle-fill"></i>Crear o renovar un pase</h2>
+      <div class="row g-3">
+        <div class="col-md-5">
+          <label class="form-label" for="placa">Placa</label>
+          <input type="text" class="form-control mono text-uppercase" id="placa" name="placa" placeholder="ABC123"
+                 autocomplete="off" required data-placa-vivo data-pista="pistaPlaca">
+          <div class="pista small mt-1" id="pistaPlaca"></div>
+        </div>
+        <div class="col-md-7">
+          <div class="form-label">Tipo</div>
+          <div class="chips">
+            {% for valor, texto in [('carro', 'Carro'), ('moto', 'Moto')] %}
+              <input type="radio" name="tipo" id="m-tipo-{{ valor }}" value="{{ valor }}" {% if loop.first %}checked{% endif %}>
+              <label for="m-tipo-{{ valor }}">{{ texto }}</label>
+            {% endfor %}
+          </div>
+        </div>
+        <div class="col-12">
+          <label class="form-label" for="propietario">Propietario <span class="text-secondary fw-normal small">(solo si el vehículo es nuevo)</span></label>
+          <input type="text" class="form-control" id="propietario" name="propietario" placeholder="Nombre completo">
+        </div>
+        <div class="col-12">
+          <button class="btn btn-amarillo btn-lg w-100" type="submit"><i class="bi bi-calendar-plus me-1"></i>Crear / renovar mensualidad</button>
+        </div>
+      </div>
+    </form>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="tarjeta oscura p-4 h-100">
+      <h2 class="titulo-tarjeta"><i class="bi bi-tag-fill"></i>Tarifas</h2>
+      {% for t in tarifas %}
+        <div class="d-flex justify-content-between align-items-center py-2 {% if not loop.last %}border-bottom border-secondary{% endif %}">
+          <div>
+            <div class="fw-bold text-capitalize"><i class="bi {% if t.tipo == 'moto' %}bi-scooter{% else %}bi-car-front-fill{% endif %} me-1"></i>{{ t.tipo }}</div>
+            <div class="small text-secondary">{{ t.valor_hora | moneda }}/hora · tope {{ t.tope_diario | moneda }}/día</div>
+          </div>
+          <div class="text-end">
+            <div class="mono fs-4 fw-bold" style="color: var(--amarillo)">{{ t.valor_mensualidad | moneda }}</div>
+            <div class="small text-secondary">al mes</div>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <h2 class="titulo-tarjeta mb-0"><i class="bi bi-person-vcard-fill"></i>Pases registrados ({{ pases | length }})</h2>
+  <form method="get" class="d-flex gap-2">
+    <input type="text" class="form-control mono text-uppercase" name="q" value="{{ q }}" placeholder="Buscar placa" aria-label="Buscar placa">
+    <button class="btn btn-tinta" type="submit" aria-label="Buscar"><i class="bi bi-search"></i></button>
+    {% if q %}<a class="btn btn-blanco" href="{{ url_for('mensualidades_view') }}" aria-label="Quitar búsqueda"><i class="bi bi-x-lg"></i></a>{% endif %}
+  </form>
+</div>
+
+{% if pases %}
+<div class="row g-3">
+  {% for p in pases %}
+  <div class="col-md-6 col-xl-4">
+    <div class="tarjeta carnet {% if not p.vigente and not p.futuro %}vencido{% endif %}">
+      <div class="d-flex justify-content-between align-items-start">
+        <a class="placa fs-5" href="{{ url_for('historial', placa=p.placa) }}">{{ p.placa }}</a>
+        {% if p.vigente %}<span class="etq etq-verde">Vigente</span>
+        {% elif p.futuro %}<span class="etq etq-amarilla">Programado</span>
+        {% else %}<span class="etq etq-gris">Vencido</span>{% endif %}
+      </div>
+      <div class="mt-2"><span class="tipo tipo-{{ p.tipo }}">{{ p.tipo }}</span> <span class="small text-secondary ms-1">pagó {{ p.valor_pagado | moneda }}</span></div>
+      <div class="d-flex justify-content-between small mt-2">
+        <span>{{ p.fecha_inicio.strftime('%d/%m/%Y') }}</span>
+        <span>{{ p.fecha_fin.strftime('%d/%m/%Y') }}</span>
+      </div>
+      <div class="bateria mt-1" style="height: 14px">
+        <span class="{{ p.tipo }}" style="width: {% if p.vigente %}{{ [p.dias_restantes * 100 // 30, 100] | min }}{% else %}0{% endif %}%"></span>
+      </div>
+      <div class="small text-secondary mt-1">
+        {% if p.vigente %}Le quedan <strong>{{ p.dias_restantes }} día(s)</strong>{% elif p.futuro %}Empieza cuando se venza el actual{% else %}Ya se venció{% endif %}
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+  <div class="tarjeta vacio"><i class="bi bi-person-vcard"></i>No hay mensualidades{% if q %} para "{{ q }}"{% endif %}.</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block titulo %}Recibo de salida{% endblock %}
+{% block contenido %}
+<div class="aviso aviso-success no-imprimir">
+  <i class="bi bi-check-circle-fill text-success"></i>
+  <span>Salida registrada. El espacio {{ recibo.espacio }} quedó libre.</span>
+</div>
+
+<div class="ticket">
+  <div class="cabeza d-flex justify-content-between align-items-center">
+    <div class="d-flex align-items-center gap-2"><img src="{{ url_for('static', filename='img/logo.svg') }}" alt="" width="34" height="34"><div><strong class="fs-5">{{ nombre_app }}</strong><div class="small opacity-75">Recibo de pago</div></div></div>
+    <span class="sello">Pagado</span>
+  </div>
+
+  <div class="cuerpo">
+    <div class="text-center">
+      <span class="placa placa-xl">{{ recibo.placa }}</span>
+      <div class="mt-3"><span class="tipo tipo-{{ recibo.tipo }}">{{ recibo.tipo }}</span> · espacio {{ recibo.espacio }}</div>
+    </div>
+
+    <div class="corte"></div>
+
+    <div class="fila puntos"><span class="lbl">Entrada</span><span>{{ recibo.hora_entrada | fecha }}</span></div>
+    <div class="fila puntos"><span class="lbl">Salida</span><span>{{ recibo.hora_salida | fecha }}</span></div>
+    <div class="fila puntos"><span class="lbl">Tiempo</span><strong>{{ recibo.minutos | duracion }}</strong></div>
+
+    <div class="corte"></div>
+
+    {% if recibo.con_mensualidad %}
+      <div class="text-center">
+        <span class="etq etq-amarilla"><i class="bi bi-person-vcard me-1"></i>Mensualidad vigente hasta {{ recibo.pase_hasta | fecha }}</span>
+        <div class="small text-secondary mt-2">No paga por tiempo.</div>
+      </div>
+    {% else %}
+      <div class="small">
+        {% if recibo.dias %}
+        <div class="fila puntos"><span class="lbl">{{ recibo.dias }} día(s) × tope {{ recibo.tarifa.tope_diario | moneda }}</span><span>{{ (recibo.dias * recibo.tarifa.tope_diario) | moneda }}</span></div>
+        {% endif %}
+        <div class="fila puntos"><span class="lbl">{{ recibo.fracciones }} fracción(es) × {{ recibo.tarifa.valor_fraccion | moneda }}</span><span>{{ (recibo.fracciones * recibo.tarifa.valor_fraccion) | moneda }}</span></div>
+        {% if recibo.aplico_tope %}
+        <div class="fila puntos"><span class="lbl">Se aplica tope diario</span><span>{{ recibo.valor_resto | moneda }}</span></div>
+        {% endif %}
+      </div>
+    {% endif %}
+
+    <div class="corte"></div>
+
+    <div class="d-flex justify-content-between align-items-center">
+      <span class="fw-bold text-uppercase">Total a pagar</span>
+      <span class="total">{{ recibo.valor | moneda }}</span>
+    </div>
+  </div>
+</div>
+
+<div class="d-flex flex-wrap justify-content-center gap-2 mt-4 no-imprimir">
+  <button class="btn btn-blanco" onclick="window.print()"><i class="bi bi-printer me-1"></i>Imprimir</button>
+  <a href="{{ url_for('salida') }}" class="btn btn-tinta">Otra salida</a>
+  <a href="{{ url_for('historial', placa=recibo.placa) }}" class="btn btn-amarillo">Ver historial</a>
+</div>
+{% endblock %}

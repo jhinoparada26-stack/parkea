@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+{% block titulo %}Reportes{% endblock %}
+{% block contenido %}
+<div class="encabezado">
+  <span class="antetitulo">Reportes</span>
+  <h1>Cómo le ha ido al parqueadero</h1>
+  <p>Todo sale de consultas <code>aggregate</code> sobre la colección <code>registros</code> de MongoDB.</p>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-6 col-xl-3">
+    <div class="tarjeta amarilla indicador"><div class="etiqueta">Ingresos últimos 30 días</div><div class="numero fs-3">{{ total_30_dias | moneda }}</div><i class="bi bi-cash-stack icono-fondo"></i></div>
+  </div>
+  {% for p in promedios %}
+  <div class="col-6 col-xl-3">
+    <div class="tarjeta {% if p._id == 'moto' %}menta{% else %}coral{% endif %} indicador">
+      <div class="etiqueta">Tiempo promedio de {{ p._id }}s</div>
+      <div class="numero fs-3">{{ p.promedio | duracion }}</div>
+      <div class="small">sobre {{ p.visitas }} visitas</div>
+      <i class="bi {% if p._id == 'moto' %}bi-scooter{% else %}bi-car-front-fill{% endif %} icono-fondo"></i>
+    </div>
+  </div>
+  {% endfor %}
+  <div class="col-6 col-xl-3">
+    <div class="tarjeta indicador"><div class="etiqueta">Ocupación actual</div><div class="numero fs-3">{{ ocupacion_general }}%</div><i class="bi bi-p-square-fill icono-fondo"></i></div>
+  </div>
+</div>
+
+<div class="row g-3 mb-3">
+  <div class="col-lg-8">
+    <div class="tarjeta p-3 h-100">
+      <h2 class="titulo-tarjeta"><i class="bi bi-calendar3"></i>Ingresos por día (últimos 30 días)</h2>
+      <div style="height: 280px"><canvas id="graficaDia"></canvas></div>
+    </div>
+  </div>
+  <div class="col-lg-4">
+    <div class="tarjeta p-3 h-100">
+      <h2 class="titulo-tarjeta"><i class="bi bi-calendar-month"></i>Ingresos por mes</h2>
+      <table class="table table-sm">
+        <thead><tr><th>Mes</th><th class="text-end">Salidas</th><th class="text-end">Total</th></tr></thead>
+        <tbody>
+        {% for m in por_mes %}
+          <tr><td class="mono">{{ m._id }}</td><td class="text-end">{{ m.cantidad }}</td><td class="text-end fw-bold mono">{{ m.total | moneda }}</td></tr>
+        {% else %}
+          <tr><td colspan="3" class="text-secondary">Sin datos</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+      <div style="height: 150px" class="mt-2"><canvas id="graficaMes"></canvas></div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-6">
+    <div class="tarjeta p-3 h-100">
+      <h2 class="titulo-tarjeta"><i class="bi bi-trophy-fill"></i>Los que más vienen</h2>
+      <ul class="lista-simple">
+        {% for f in frecuentes %}
+          <li>
+            <span class="puesto {% if loop.index == 1 %}oro{% elif loop.index == 2 %}plata{% elif loop.index == 3 %}bronce{% endif %}">{{ loop.index }}</span>
+            <a class="placa" href="{{ url_for('historial', placa=f._id) }}">{{ f._id }}</a>
+            <span class="d-none d-sm-inline small">{{ f.propietario }}</span>
+            <span class="ms-auto text-end">
+              <strong>{{ f.visitas }}</strong> <span class="small text-secondary">visitas</span><br>
+              <span class="mono small">{{ f.pagado | moneda }}</span>
+            </span>
+          </li>
+        {% else %}
+          <li class="text-secondary">Sin datos</li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="tarjeta p-3 mb-3">
+      <h2 class="titulo-tarjeta"><i class="bi bi-pie-chart-fill"></i>Ocupación actual</h2>
+      {% for tipo in ['carro', 'moto'] %}
+        {% set r = ocupacion[tipo] %}
+        <div class="d-flex justify-content-between mt-2 mb-1"><span>{{ tipo | capitalize }}s: {{ r.ocupados }} de {{ r.total }}</span><strong class="mono">{{ r.porcentaje }}%</strong></div>
+        <div class="bateria"><span class="{{ tipo }}" style="width: {{ r.porcentaje }}%"></span></div>
+      {% endfor %}
+    </div>
+    <div class="tarjeta p-3">
+      <h2 class="titulo-tarjeta"><i class="bi bi-clock-fill"></i>Horas pico (entradas por hora)</h2>
+      <div style="height: 190px"><canvas id="graficaHora"></canvas></div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  // Datos enviados por Flask (listas de Python convertidas a JSON)
+  const porDia = {{ por_dia | tojson }};
+  const porMes = {{ por_mes | tojson }};
+  const porHora = {{ por_hora | tojson }};
+
+  // .map recorre la lista y saca un campo de cada elemento
+  graficaBarras("graficaDia", porDia.map(d => d._id.slice(5)), porDia.map(d => d.total), "Ingresos", true, COLORES.carro);
+  graficaBarras("graficaMes", porMes.map(m => m._id), porMes.map(m => m.total), "Ingresos", true, COLORES.amarillo);
+  graficaBarras("graficaHora", porHora.map((_, h) => h + "h"), porHora, "Entradas", false, COLORES.moto);
+</script>
+{% endblock %}

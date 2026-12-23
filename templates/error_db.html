@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block titulo %}Base de datos desconectada{% endblock %}
+{% block contenido %}
+<div class="tarjeta p-4 p-md-5 mx-auto text-center" style="max-width: 640px">
+  <i class="bi bi-plug-fill" style="font-size: 4rem; color: var(--rojo)"></i>
+  <h1 class="mt-2">Se cayó la conexión con MongoDB</h1>
+  <p class="text-secondary">La app no pudo hablar con la base de datos en <code>localhost:27017</code>. Revisa esto:</p>
+  <ol class="text-start fw-semibold">
+    <li class="mb-2">Que el servicio <strong>MongoDB Server</strong> esté encendido (Win + R → <code>services.msc</code>).</li>
+    <li class="mb-2">Que Compass conecte a <code>mongodb://localhost:27017</code>.</li>
+    <li>Vuelve a intentar con el botón de abajo.</li>
+  </ol>
+  <details class="text-start small text-secondary mt-3"><summary>Detalle técnico</summary>{{ detalle }}</details>
+  <a href="{{ request.path }}" class="btn btn-amarillo btn-lg mt-4"><i class="bi bi-arrow-clockwise me-1"></i>Reintentar</a>
+</div>
+{% endblock %}

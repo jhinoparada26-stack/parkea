@@ -1,0 +1,125 @@
+{% extends "base.html" %}
+{% block titulo %}Inicio{% endblock %}
+{% block contenido %}
+
+{% if 5 <= ahora.hour < 12 %}{% set saludo = 'Buenos días' %}
+{% elif 12 <= ahora.hour < 19 %}{% set saludo = 'Buenas tardes' %}
+{% else %}{% set saludo = 'Buenas noches' %}{% endif %}
+
+<div class="encabezado d-flex flex-wrap justify-content-between align-items-end gap-3">
+  <div>
+    <span class="antetitulo">{{ saludo }}</span>
+    <h1>Hay <span class="resaltado">{{ resumen.carro.libres }} cupos</span> para carros
+      y <span class="resaltado">{{ resumen.moto.libres }}</span> para motos</h1>
+    <p>Así va el parqueadero ahora mismo.<span class="d-none d-lg-inline"> Tip: presiona <kbd>E</kbd> para registrar una entrada o <kbd>S</kbd> para una salida.</span></p>
+  </div>
+  <div class="d-flex gap-2">
+    <a href="{{ url_for('entrada') }}" class="btn btn-amarillo btn-lg"><i class="bi bi-plus-lg me-1"></i>Entrada</a>
+    <a href="{{ url_for('salida') }}" class="btn btn-tinta btn-lg"><i class="bi bi-box-arrow-right me-1"></i>Salida</a>
+  </div>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-6 col-xl-3">
+    <div class="tarjeta coral indicador">
+      <div class="etiqueta">Carros disponibles</div>
+      <div class="numero">{{ resumen.carro.libres }}<small>/{{ resumen.carro.total }}</small></div>
+      <i class="bi bi-car-front-fill icono-fondo"></i>
+    </div>
+  </div>
+  <div class="col-6 col-xl-3">
+    <div class="tarjeta menta indicador">
+      <div class="etiqueta">Motos disponibles</div>
+      <div class="numero">{{ resumen.moto.libres }}<small>/{{ resumen.moto.total }}</small></div>
+      <i class="bi bi-scooter icono-fondo"></i>
+    </div>
+  </div>
+  <div class="col-6 col-xl-3">
+    <div class="tarjeta indicador">
+      <div class="etiqueta">Vehículos dentro</div>
+      <div class="numero">{{ dentro }}</div>
+      <i class="bi bi-p-square-fill icono-fondo"></i>
+    </div>
+  </div>
+  <div class="col-6 col-xl-3">
+    <div class="tarjeta amarilla indicador">
+      <div class="etiqueta">Ingresos de hoy · {{ salidas_hoy }} salida(s)</div>
+      <div class="numero">{{ total_hoy | moneda }}</div>
+      <i class="bi bi-cash-stack icono-fondo"></i>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-4">
+    <div class="tarjeta p-3 h-100">
+      <h2 class="titulo-tarjeta"><i class="bi bi-speedometer"></i>¿Qué tan lleno está?</h2>
+      {% for tipo, nombre, color in [('carro', 'Carros', '#ff6a3d'), ('moto', 'Motos', '#12a594')] %}
+        <div class="text-center fw-bold mt-2">{{ nombre }}</div>
+        <div class="medidor">
+          <canvas id="medidor-{{ tipo }}"></canvas>
+          <div class="valor">{{ resumen[tipo].porcentaje }}%</div>
+        </div>
+        <div class="text-center small text-secondary mb-2">{{ resumen[tipo].ocupados }} ocupados de {{ resumen[tipo].total }}</div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="col-lg-8">
+    <div class="tarjeta p-3 h-100">
+      <h2 class="titulo-tarjeta"><i class="bi bi-map"></i>Mapa del parqueadero</h2>
+      <div class="mapa-fondo">
+        {% for zona, nombre in [('A', 'Zona A · carros'), ('B', 'Zona B · carros'), ('M', 'Zona M · motos')] %}
+          <div class="nombre-zona mb-1">{{ nombre }}</div>
+          <div class="mapa">
+            {% for e in lista_espacios if e.zona == zona %}
+              <div class="espacio {{ e.estado }} {{ e.tipo }}" title="Espacio {{ e.numero }}: {{ e.estado }}">
+                {% if e.estado == 'ocupado' %}
+                  <i class="bi {% if e.tipo == 'moto' %}bi-scooter{% else %}bi-car-front-fill{% endif %}"></i>
+                {% endif %}
+                <span>{{ e.numero }}</span>
+              </div>
+            {% endfor %}
+          </div>
+        {% endfor %}
+        <div class="leyenda">
+          <span><span class="cuadro"></span> libre</span>
+          <span><i class="bi bi-car-front-fill carro"></i> carro</span>
+          <span><i class="bi bi-scooter moto"></i> moto</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="tarjeta p-3 mt-3">
+  <div class="d-flex justify-content-between align-items-center">
+    <h2 class="titulo-tarjeta mb-0"><i class="bi bi-lightning-charge-fill"></i>Los últimos en llegar</h2>
+    <a href="{{ url_for('vehiculos') }}" class="small fw-bold">Ver todos <i class="bi bi-arrow-right"></i></a>
+  </div>
+  {% if ultimos %}
+  <ul class="lista-simple mt-2">
+    {% for r in ultimos %}
+      <li>
+        <a class="placa" href="{{ url_for('historial', placa=r.placa) }}">{{ r.placa }}</a>
+        <span class="tipo tipo-{{ r.tipo }}">{{ r.tipo }}</span>
+        <span class="text-secondary small d-none d-md-inline">Espacio {{ r.espacio }} · zona {{ r.zona }}</span>
+        <span class="ms-auto small text-secondary">lleva</span>
+        <span class="tiempo {% if r.minutos_dentro < 120 %}corto{% elif r.minutos_dentro < 360 %}medio{% else %}largo{% endif %}">{{ r.minutos_dentro | duracion }}</span>
+      </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+    <div class="vacio"><i class="bi bi-cup-hot"></i>Todo tranquilo: no hay vehículos dentro.</div>
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  // Flask convierte el diccionario de Python a JSON con el filtro tojson.
+  const resumen = {{ resumen | tojson }};
+  graficaMedidor("medidor-carro", resumen.carro.ocupados, resumen.carro.total, COLORES.carro);
+  graficaMedidor("medidor-moto", resumen.moto.ocupados, resumen.moto.total, COLORES.moto);
+</script>
+{% endblock %}

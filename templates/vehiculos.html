@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block titulo %}Dentro ahora{% endblock %}
+{% block contenido %}
+<div class="encabezado">
+  <span class="antetitulo">Dentro ahora</span>
+  <h1>{{ lista | length }} vehículo(s) en el parqueadero</h1>
+  <p>Busca por placa o filtra por tipo y zona. El color del tiempo indica cuánto llevan: <span class="tiempo corto">menos de 2 h</span> <span class="tiempo medio">2 a 6 h</span> <span class="tiempo largo">más de 6 h</span></p>
+</div>
+
+<form method="get" class="tarjeta p-3 mb-4">
+  <div class="row g-3 align-items-center">
+    <div class="col-lg-4">
+      <div class="input-group">
+        <span class="input-group-text bg-white border-2 border-dark"><i class="bi bi-search"></i></span>
+        <input type="text" class="form-control text-uppercase" id="q" name="q" value="{{ q }}" placeholder="Buscar placa, ej. KLM" aria-label="Buscar placa">
+      </div>
+    </div>
+    <div class="col-lg-8 d-flex flex-wrap gap-3 align-items-center">
+      <div class="chips" role="group" aria-label="Tipo">
+        {% for valor, texto in [('', 'Todos'), ('carro', 'Carros'), ('moto', 'Motos')] %}
+          <input type="radio" name="tipo" id="tipo-{{ valor or 'todos' }}" value="{{ valor }}" data-auto-enviar {% if tipo == valor %}checked{% endif %}>
+          <label for="tipo-{{ valor or 'todos' }}">{{ texto }}</label>
+        {% endfor %}
+      </div>
+      <div class="chips" role="group" aria-label="Zona">
+        {% for valor, texto in [('', 'Todas las zonas'), ('A', 'Zona A'), ('B', 'Zona B'), ('M', 'Zona M')] %}
+          <input type="radio" name="zona" id="zona-{{ valor or 'todas' }}" value="{{ valor }}" data-auto-enviar {% if zona == valor %}checked{% endif %}>
+          <label for="zona-{{ valor or 'todas' }}">{{ texto }}</label>
+        {% endfor %}
+      </div>
+      <div class="ms-lg-auto d-flex gap-2">
+        <button class="btn btn-tinta" type="submit"><i class="bi bi-funnel-fill me-1"></i>Filtrar</button>
+        <a class="btn btn-blanco" href="{{ url_for('vehiculos') }}" title="Quitar filtros"><i class="bi bi-x-lg"></i></a>
+      </div>
+    </div>
+  </div>
+</form>
+
+<div class="tarjeta p-3">
+  {% if lista %}
+  <div class="table-responsive">
+    <table class="table table-hover align-middle">
+      <thead>
+        <tr><th>Placa</th><th>Tipo</th><th>Espacio</th><th>Marca / color</th><th>Propietario</th><th>Entró</th><th>Lleva</th><th></th></tr>
+      </thead>
+      <tbody>
+      {% for r in lista %}
+        <tr>
+          <td class="text-nowrap">
+            <a class="placa" href="{{ url_for('historial', placa=r.placa) }}">{{ r.placa }}</a>
+            {% if r.mensualidad %}<span class="etq etq-amarilla ms-1" title="Mensualidad vigente">Mensual</span>{% endif %}
+          </td>
+          <td><span class="tipo tipo-{{ r.tipo }}">{{ r.tipo }}</span></td>
+          <td class="mono fw-bold text-nowrap">{{ r.espacio }}<span class="text-secondary fw-normal"> · {{ r.zona }}</span></td>
+          <td>{{ r.marca }} <span class="text-secondary">/ {{ r.color }}</span></td>
+          <td>{{ r.propietario }}</td>
+          <td class="small text-nowrap">{{ r.hora_entrada | fecha }}</td>
+          <td><span class="tiempo {% if r.minutos_dentro < 120 %}corto{% elif r.minutos_dentro < 360 %}medio{% else %}largo{% endif %}">{{ r.minutos_dentro | duracion }}</span></td>
+          <td class="text-end"><a class="btn btn-sm btn-blanco text-nowrap" href="{{ url_for('salida', placa=r.placa) }}">Dar salida <i class="bi bi-arrow-right"></i></a></td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+    <div class="vacio"><i class="bi bi-search"></i>Nada por aquí con esos filtros. Prueba quitándolos.</div>
+  {% endif %}
+</div>
+{% endblock %}

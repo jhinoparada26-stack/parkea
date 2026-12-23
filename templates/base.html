@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='img/logo.svg') }}">
+  <title>{% block titulo %}Parqueadero{% endblock %} · {{ nombre_app }}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='vendor/bootstrap/bootstrap.min.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='vendor/bootstrap-icons/bootstrap-icons.min.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/estilos.css') }}">
+</head>
+<body>
+
+{% set menu = [
+  ('dashboard', 'Inicio', 'bi-grid-1x2-fill', 'I'),
+  ('entrada', 'Entrada', 'bi-box-arrow-in-right', 'E'),
+  ('salida', 'Salida', 'bi-box-arrow-right', 'S'),
+  ('vehiculos', 'Dentro ahora', 'bi-car-front-fill', 'D'),
+  ('historial', 'Historial', 'bi-clock-history', 'H'),
+  ('mensualidades_view', 'Mensualidades', 'bi-person-vcard', 'M'),
+  ('clientes_view', 'Clientes', 'bi-people-fill', 'C'),
+  ('reportes_view', 'Reportes', 'bi-bar-chart-fill', 'R'),
+] %}
+
+<div class="d-flex contenedor">
+  <nav class="sidebar d-flex flex-column p-3">
+    <a href="{{ url_for('dashboard') }}" class="marca d-flex align-items-center gap-2 mb-4 text-decoration-none">
+      <img class="logo" src="{{ url_for('static', filename='img/logo.svg') }}" alt="Logo de {{ nombre_app }}">
+      <span class="lh-sm">
+        <strong class="fs-5">{{ nombre_app[:-3] }}<span class="resalte">{{ nombre_app[-3:] }}</span></strong><br>
+        <small>{{ lema_app }}</small>
+      </span>
+    </a>
+
+    <ul class="nav flex-column gap-1 mb-auto">
+      {% for endpoint, texto, icono, tecla in menu %}
+      <li class="nav-item">
+        <a href="{{ url_for(endpoint) }}" data-atajo="{{ tecla | lower }}"
+           class="nav-link {% if request.endpoint == endpoint %}active{% endif %}">
+          <i class="bi {{ icono }}"></i>{{ texto }}<span class="atajo">{{ tecla }}</span>
+        </a>
+      </li>
+      {% endfor %}
+    </ul>
+
+    <div class="estado-db mt-4">
+      <div class="reloj" id="reloj">{{ ahora.strftime('%I:%M %p') }}</div>
+      <div class="small mb-2 opacity-75">{{ ahora.strftime('%d/%m/%Y') }}</div>
+      {% if db_conectada %}
+        <span class="punto ok"></span>MongoDB conectado
+      {% else %}
+        <span class="punto mal"></span>MongoDB desconectado
+      {% endif %}
+    </div>
+  </nav>
+
+  <main class="contenido flex-grow-1 p-4 p-xl-5">
+    {% with mensajes = get_flashed_messages(with_categories=true) %}
+      {% for categoria, mensaje in mensajes %}
+        <div class="aviso aviso-{{ categoria }} alert alert-dismissible fade show" role="alert">
+          {% if categoria == 'success' %}<i class="bi bi-check-circle-fill text-success"></i>
+          {% elif categoria == 'danger' %}<i class="bi bi-x-octagon-fill text-danger"></i>
+          {% else %}<i class="bi bi-exclamation-triangle-fill"></i>{% endif %}
+          <span>{{ mensaje }}</span>
+          <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
+        </div>
+      {% endfor %}
+    {% endwith %}
+
+    {% block contenido %}{% endblock %}
+  </main>
+</div>
+
+<script src="{{ url_for('static', filename='vendor/bootstrap/bootstrap.bundle.min.js') }}"></script>
+<script src="{{ url_for('static', filename='vendor/chartjs/chart.umd.min.js') }}"></script>
+<script src="{{ url_for('static', filename='js/app.js') }}"></script>
+<script src="{{ url_for('static', filename='js/graficas.js') }}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,56 @@
+PARKEA - Sistema de parqueadero
+Base de Datos II - Universidad de Pamplona
+Hecho por: Jhino Javier Parada Rodriguez y Jhon Alexander Alvarez Gelvez
+Profesor: Yeismir Rios Rey
+
+Como instalar y correr el proyecto (lo probe en Windows)
+
+Lo que se necesita:
+- Python 3 (cuando se instala hay que marcar "Add Python to PATH")
+- MongoDB Community Server, y si quiere ver los datos, MongoDB Compass
+- El servicio de MongoDB tiene que estar prendido (se puede ver en services.msc)
+
+Pasos:
+
+1. Descomprimir el zip y abrir la carpeta parqueadero en VS Code o en una terminal.
+
+2. Crear el entorno virtual y activarlo:
+   python -m venv venv
+   venv\Scripts\activate
+
+   Si sale "no se encontro Python; ejecutar sin argumentos para instalar desde el
+   Microsoft Store...", es que Windows esta usando un acceso directo de la tienda y
+   no el Python instalado. Se arregla de cualquiera de estas formas:
+   a) Usar el lanzador py, que viene con el instalador de python.org:
+        py -m venv venv
+      (despues de activar el venv ya funciona python normal para los demas pasos)
+   b) Desactivar el alias: Configuracion > Aplicaciones > Configuracion avanzada de
+      aplicaciones > Alias de ejecucion de aplicaciones, y apagar "python.exe" y
+      "python3.exe". Luego cerrar y volver a abrir la terminal.
+   c) Si Python no esta instalado, bajarlo de https://www.python.org/downloads/ y en
+      la primera pantalla del instalador marcar "Add python.exe to PATH".
+   Para comprobar: py --version o python --version deben mostrar la version.
+
+3. Instalar las librerias (Flask y pymongo):
+   pip install -r requirements.txt
+
+4. Cargar los datos de prueba (crea la base "parqueadero" con espacios, tarifas,
+   vehiculos, mensualidades y registros):
+   python seed.py
+
+5. Correr la aplicacion:
+   python app.py
+
+6. Abrir en el navegador: http://127.0.0.1:5000
+
+Para ver la base en Compass hay que conectarse a mongodb://localhost:27017 y darle
+refrescar, ahi sale la base parqueadero con sus 5 colecciones.
+
+Notas:
+- Si MongoDB esta apagado la pagina muestra "Base de datos desconectada". Se prende
+  el servicio y se recarga.
+- seed.py borra todo y lo vuelve a cargar, entonces si se corre otra vez se pierden
+  las entradas y salidas que se hayan hecho.
+- La app funciona sin internet, Bootstrap, Chart.js y las fuentes estan dentro de
+  la carpeta static.
+- Placas: carro ABC123 y moto ABC12D.

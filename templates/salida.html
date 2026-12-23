@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block titulo %}Registrar salida{% endblock %}
+{% block contenido %}
+<div class="encabezado">
+  <span class="antetitulo">Salida</span>
+  <h1>¿Quién se va?</h1>
+  <p>Escribe la placa o tócala en la lista. El sistema calcula cuánto debe pagar y deja el espacio libre.</p>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-6">
+    <form method="post" class="tarjeta p-4">
+      <div class="text-center mb-3">
+        <span class="placa placa-xl vacia" id="vistaPlaca">ABC123</span>
+      </div>
+      <label for="placa" class="form-label">Placa</label>
+      <input type="text" class="form-control campo-placa" id="placa" name="placa"
+             value="{{ placa }}" maxlength="8" placeholder="ABC123" autocomplete="off" required autofocus
+             data-placa-vivo data-vista="vistaPlaca" data-pista="pistaPlaca">
+      <div class="pista mt-1" id="pistaPlaca"></div>
+      <button class="btn btn-tinta btn-lg w-100 mt-3" type="submit">
+        <i class="bi bi-calculator-fill me-1"></i>Calcular y registrar salida
+      </button>
+      <p class="small text-secondary mt-3 mb-0">
+        <i class="bi bi-info-circle me-1"></i>Regla de cobro: fracciones de 15 minutos, con tope por cada 24 horas.
+        Si tiene mensualidad vigente, no paga.
+      </p>
+    </form>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="tarjeta p-4 h-100">
+      <h2 class="titulo-tarjeta"><i class="bi bi-hand-index-thumb-fill"></i>Están dentro ahora ({{ dentro | length }})</h2>
+      {% if dentro %}
+        <p class="small text-secondary">Toca una placa para llenar el campo.</p>
+        <div class="d-flex flex-wrap gap-2">
+          {% for r in dentro %}
+            <button type="button" class="placa" data-rellenar="{{ r.placa }}"
+                    title="{{ r.tipo | capitalize }} en el espacio {{ r.espacio }} · lleva {{ r.minutos_dentro | duracion }}">{{ r.placa }}</button>
+          {% endfor %}
+        </div>
+      {% else %}
+        <div class="vacio"><i class="bi bi-cup-hot"></i>No hay vehículos dentro.</div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,127 @@
+{% extends "base.html" %}
+{% block titulo %}Clientes{% endblock %}
+{% block contenido %}
+{% set editando = request.args.get('editar') and form.get('placa') %}
+{% macro valor(campo) %}{% set v = form.get(campo, '') %}{% if v not in ['No registrado', 'No registrada'] %}{{ v }}{% endif %}{% endmacro %}
+
+<div class="encabezado">
+  <span class="antetitulo">Clientes</span>
+  <h1>{% if editando %}Editar datos de {{ form.get('placa') }}{% else %}Registra a tus clientes{% endif %}</h1>
+  <p>Con la placa basta; si tienes tiempo, agrega el modelo y quién es el dueño. Cuando ese vehículo entre, el ticket ya sale con su nombre.</p>
+</div>
+
+<div class="row g-4 mb-4">
+  <div class="col-lg-7">
+    <form method="post" action="{{ url_for('clientes_view') }}" class="tarjeta p-4" novalidate>
+      <h2 class="titulo-tarjeta"><i class="bi bi-person-plus-fill"></i>{% if editando %}Actualizar cliente{% else %}Nuevo cliente{% endif %}</h2>
+
+      <div class="row g-3">
+        <div class="col-md-6">
+          <label for="placa" class="form-label">Placa</label>
+          <input type="text" class="form-control campo-placa" style="font-size: 1.4rem" id="placa" name="placa"
+                 value="{{ form.get('placa', '') }}" maxlength="8" placeholder="ABC123" autocomplete="off" required
+                 {% if editando %}readonly{% endif %}
+                 data-placa-vivo data-pista="pistaPlaca">
+          <div class="pista small mt-1" id="pistaPlaca"></div>
+        </div>
+        <div class="col-md-6">
+          <div class="form-label">Tipo</div>
+          <div class="selector-tipo">
+            {% for valor, texto, icono in [('carro', 'Carro', 'bi-car-front-fill'), ('moto', 'Moto', 'bi-scooter')] %}
+            <input type="radio" name="tipo" id="c-tipo-{{ valor }}" value="{{ valor }}"
+                   {% if form.get('tipo', 'carro') == valor %}checked{% endif %}>
+            <label for="c-tipo-{{ valor }}" class="py-2"><i class="bi {{ icono }} fs-4"></i>{{ texto }}</label>
+            {% endfor %}
+          </div>
+        </div>
+
+        <div class="col-12">
+          <hr class="my-0">
+          <div class="small text-secondary mt-2"><i class="bi bi-info-circle me-1"></i>Solo la placa y el tipo son obligatorios. Lo demás puedes llenarlo después.</div>
+        </div>
+
+        <div class="col-md-4">
+          <label for="marca" class="form-label">Marca <span class="text-secondary fw-normal small">(opcional)</span></label>
+          <input type="text" class="form-control" id="marca" name="marca" value="{{ valor('marca') }}" placeholder="Chevrolet">
+        </div>
+        <div class="col-md-4">
+          <label for="modelo" class="form-label">Modelo <span class="text-secondary fw-normal small">(opcional)</span></label>
+          <input type="text" class="form-control" id="modelo" name="modelo" value="{{ valor('modelo') }}" placeholder="Spark GT 2020">
+        </div>
+        <div class="col-md-4">
+          <label for="color" class="form-label">Color <span class="text-secondary fw-normal small">(opcional)</span></label>
+          <input type="text" class="form-control" id="color" name="color" value="{{ valor('color') }}" placeholder="Gris">
+        </div>
+        <div class="col-md-7">
+          <label for="propietario" class="form-label">Nombre del propietario <span class="text-secondary fw-normal small">(opcional)</span></label>
+          <input type="text" class="form-control" id="propietario" name="propietario" value="{{ valor('propietario') }}" placeholder="Nombre completo">
+        </div>
+        <div class="col-md-5">
+          <label for="telefono" class="form-label">Teléfono <span class="text-secondary fw-normal small">(opcional)</span></label>
+          <input type="tel" class="form-control mono" id="telefono" name="telefono" value="{{ valor('telefono') }}" placeholder="3001234567" maxlength="10" inputmode="numeric">
+        </div>
+        <div class="col-12 d-flex gap-2">
+          <button type="submit" class="btn btn-amarillo btn-lg flex-fill">
+            <i class="bi bi-floppy-fill me-1"></i>{% if editando %}Guardar cambios{% else %}Registrar cliente{% endif %}
+          </button>
+          {% if editando %}<a href="{{ url_for('clientes_view') }}" class="btn btn-blanco btn-lg">Cancelar</a>{% endif %}
+        </div>
+      </div>
+    </form>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="tarjeta oscura p-4 h-100">
+      <h2 class="titulo-tarjeta"><i class="bi bi-lightbulb-fill" style="color: var(--amarillo)"></i>¿Cómo funciona?</h2>
+      <ul class="small mb-0 ps-3" style="line-height: 1.8">
+        <li>Solo la placa y el tipo son obligatorios; lo demás es opcional.</li>
+        <li>Si la placa es nueva, se crea el cliente.</li>
+        <li>Si ya existe, se actualizan sus datos (el tipo no se puede cambiar).</li>
+        <li>Los datos se guardan en la colección <code style="color: var(--amarillo)">vehiculos</code> de MongoDB.</li>
+        <li>No es obligatorio registrarse para parquear: la entrada sigue funcionando con solo la placa.</li>
+      </ul>
+      <a href="{{ url_for('entrada') }}" class="btn btn-amarillo mt-4"><i class="bi bi-box-arrow-in-right me-1"></i>Ir a registrar una entrada</a>
+    </div>
+  </div>
+</div>
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <h2 class="titulo-tarjeta mb-0"><i class="bi bi-people-fill"></i>Clientes registrados ({{ lista | length }})</h2>
+  <form method="get" class="d-flex gap-2">
+    <input type="text" class="form-control" name="q" value="{{ q }}" placeholder="Placa o nombre" aria-label="Buscar cliente">
+    <button class="btn btn-tinta" type="submit" aria-label="Buscar"><i class="bi bi-search"></i></button>
+    {% if q %}<a class="btn btn-blanco" href="{{ url_for('clientes_view') }}" aria-label="Quitar búsqueda"><i class="bi bi-x-lg"></i></a>{% endif %}
+  </form>
+</div>
+
+<div class="tarjeta p-3">
+  {% if lista %}
+  <div class="table-responsive">
+    <table class="table table-hover align-middle">
+      <thead><tr><th>Placa</th><th>Propietario</th><th>Vehículo</th><th>Teléfono</th><th class="text-end">Visitas</th><th></th></tr></thead>
+      <tbody>
+      {% for c in lista %}
+        <tr>
+          <td class="text-nowrap"><span class="placa">{{ c.placa }}</span> <span class="tipo tipo-{{ c.tipo }} ms-1">{{ c.tipo }}</span></td>
+          <td class="fw-bold">{{ c.propietario }}</td>
+          <td>
+            {% set partes = [c.marca, c.modelo] | select | reject('in', ['No registrada', 'No registrado']) | list %}
+            {{ partes | join(' ') if partes else '-' }}
+            {% if c.color and c.color != 'No registrado' %}<span class="text-secondary">· {{ c.color }}</span>{% endif %}
+          </td>
+          <td class="mono small">{{ c.telefono or '-' }}</td>
+          <td class="text-end mono fw-bold">{{ c.visitas }}</td>
+          <td class="text-end text-nowrap">
+            <a class="btn btn-sm btn-blanco" href="{{ url_for('clientes_view', editar=c.placa) }}" title="Editar datos"><i class="bi bi-pencil-fill"></i></a>
+            <a class="btn btn-sm btn-blanco" href="{{ url_for('historial', placa=c.placa) }}" title="Ver historial"><i class="bi bi-clock-history"></i></a>
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+    <div class="vacio"><i class="bi bi-person-x"></i>No hay clientes{% if q %} que coincidan con "{{ q }}"{% endif %}.</div>
+  {% endif %}
+</div>
+{% endblock %}

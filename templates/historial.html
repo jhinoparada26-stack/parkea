@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block titulo %}Historial por placa{% endblock %}
+{% block contenido %}
+<div class="encabezado">
+  <span class="antetitulo">Historial</span>
+  <h1>Busca una placa y mira toda su historia</h1>
+  <p>Cada vez que entró, cuánto tiempo estuvo y cuánto pagó.</p>
+</div>
+
+<form method="get" class="tarjeta p-3 mb-4">
+  <div class="d-flex gap-2">
+    <input type="text" class="form-control form-control-lg mono text-uppercase" name="placa" value="{{ placa }}"
+           placeholder="Placa completa, ej. KLM482" aria-label="Placa" required>
+    <button class="btn btn-tinta btn-lg px-4 text-nowrap" type="submit"><i class="bi bi-search"></i><span class="d-none d-md-inline ms-1">Consultar</span></button>
+  </div>
+</form>
+
+{% if datos %}
+  {% set vehiculo, visitas, resumen = datos %}
+  <div class="row g-3 mb-4">
+    <div class="col-lg-4">
+      <div class="tarjeta p-4 h-100 text-center">
+        <span class="placa placa-xl" style="font-size: 2.2rem">{{ vehiculo.placa }}</span>
+        <div class="mt-3"><span class="tipo tipo-{{ vehiculo.tipo }}">{{ vehiculo.tipo }}</span></div>
+        <div class="mt-2 text-secondary">
+          {{ vehiculo.marca }}{% if vehiculo.modelo and vehiculo.modelo != 'No registrado' %} {{ vehiculo.modelo }}{% endif %} · {{ vehiculo.color }}
+        </div>
+        <div class="fw-bold">{{ vehiculo.propietario }}</div>
+        {% if vehiculo.telefono %}<div class="small mono"><i class="bi bi-telephone-fill me-1"></i>{{ vehiculo.telefono }}</div>{% endif %}
+        <a href="{{ url_for('clientes_view', editar=vehiculo.placa) }}" class="small fw-bold"><i class="bi bi-pencil-fill me-1"></i>Editar datos</a>
+        <div class="mt-3 d-flex flex-wrap gap-1 justify-content-center">
+          {% if resumen.dentro_ahora %}<span class="etq etq-roja">Dentro ahora</span>{% else %}<span class="etq etq-gris">Afuera</span>{% endif %}
+          {% if resumen.mensualidad %}<span class="etq etq-amarilla">Mensualidad hasta {{ resumen.mensualidad.fecha_fin.strftime('%d/%m/%Y') }}</span>{% endif %}
+        </div>
+      </div>
+    </div>
+    <div class="col-lg-8">
+      <div class="row g-3">
+        <div class="col-sm-4"><div class="tarjeta amarilla indicador"><div class="etiqueta">Visitas</div><div class="numero">{{ resumen.visitas }}</div><i class="bi bi-arrow-repeat icono-fondo"></i></div></div>
+        <div class="col-sm-4"><div class="tarjeta coral indicador"><div class="etiqueta">Total pagado</div><div class="numero fs-3">{{ resumen.total_pagado | moneda }}</div><i class="bi bi-cash-stack icono-fondo"></i></div></div>
+        <div class="col-sm-4"><div class="tarjeta menta indicador"><div class="etiqueta">Tiempo promedio</div><div class="numero fs-4">{{ resumen.promedio_minutos | duracion }}</div><i class="bi bi-hourglass-split icono-fondo"></i></div></div>
+      </div>
+    </div>
+  </div>
+
+  {% set maximo = (visitas | selectattr('minutos') | map(attribute='minutos') | list | max) or 1 %}
+  <div class="tarjeta p-3">
+    <h2 class="titulo-tarjeta"><i class="bi bi-list-ul"></i>Visitas (de la más reciente a la más antigua)</h2>
+    {% if visitas %}
+    <div class="table-responsive">
+      <table class="table align-middle">
+        <thead><tr><th>Entrada</th><th>Salida</th><th>Espacio</th><th>Tiempo</th><th class="text-end">Valor</th><th>Estado</th></tr></thead>
+        <tbody>
+        {% for v in visitas %}
+          <tr>
+            <td class="small text-nowrap">{{ v.hora_entrada | fecha }}</td>
+            <td class="small text-nowrap">{{ v.hora_salida | fecha }}</td>
+            <td class="mono">{{ v.espacio }} · {{ v.zona }}</td>
+            <td style="min-width: 150px">
+              {% if v.minutos %}
+                <div class="small fw-bold">{{ v.minutos | duracion }}</div>
+                <div class="barrita"><span style="width: {{ (v.minutos * 100 / maximo) | round | int }}%"></span></div>
+              {% else %}<span class="text-secondary">en curso</span>{% endif %}
+            </td>
+            <td class="text-end mono">{% if v.con_mensualidad %}<span class="etq etq-amarilla">Mensual</span>{% else %}{{ v.valor | moneda }}{% endif %}</td>
+            <td>{% if v.estado == 'activo' %}<span class="etq etq-roja">activo</span>{% else %}<span class="etq etq-verde">finalizado</span>{% endif %}</td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+      <div class="vacio"><i class="bi bi-calendar-x"></i>Este cliente todavía no ha parqueado.</div>
+    {% endif %}
+  </div>
+{% elif not placa %}
+  <div class="vacio"><i class="bi bi-car-front"></i>Escribe una placa arriba para ver sus visitas.</div>
+{% endif %}
+{% endblock %}
